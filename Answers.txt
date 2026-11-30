@@ -1,0 +1,37 @@
+Question 1.
+
+-Des chemins absolus propres à une machine (C:\Users\etudiant\...).
+-Une dépendance non déclarée (seaborn) et aucune liste de versions.
+-Des cellules qui modifient les données sur place : le résultat dépend de l'ordre et du nombre d'exécutions.
+-Des constantes codées en dur sans explication (seuils 500 / 15000 MW, −25 / 50 °C, 5.2, /1000).
+-Aucun test : impossible de vérifier que le résultat est correct.
+-drop_duplicates garde une ligne au hasard, sans tenir compte de la colonne nature.
+-Des noms ambigus (df, df2, final, final2, final_final2.csv) et un mélange de français et d'anglais.
+-warnings.filterwarnings('ignore') masque les avertissements.
+-Une sortie écrite à côté du notebook, avec des imports inutilisés (numpy, os) et une cellule # test qui traîne.
+-Pas de README : on ne sait ni d'où viennent les données ni ce que signifient les colonnes et les unités.
+-Une logique enfermée dans le notebook, qu'aucun autre code ne peut importer.
+
+Question 2.
+
+on aurait eu un ModuleNotFoundError dès la première cellule, et rien n'indiquait quelle version il fallait installer, donc il aurait fallu deviner.
+
+Question 3.
+
+1. l'opérateur / de pathlib utilise le bon séparateur selon le système (\ sous Windows, / sous Linux et macOS).
+
+2. path est un Path, donc Path + str lève une TypeError
+
+Question 4.
+
+les 4 timestamps en double sont 2025-03-30T01:00, 2025-03-30T01:30, 2026-03-29T01:00 et 2026-03-29T01:30.
+
+Si la ligne temps réel arrive en premier dans le fichier, drop_duplicates('date_heure') garde la valeur provisoire, qui est fausse. Le notebook a tort.
+
+Question 5.
+
+ça règle le problème de la cellule « ne pas relancer 2 fois ». La fonction ne modifie pas son entrée et renvoie une nouvelle table. L'appeler 1 fois ou 10 fois avec la même entrée donne toujours le même résultat
+
+Question 6.
+
+
