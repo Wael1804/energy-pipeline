@@ -1,184 +1,93 @@
-\# energy-pipeline
-
-
+# energy-pipeline
 
 Joins the electricity consumption and production of Provence-Alpes-Côte d'Azur with the
-
 weather in Marseille into one clean hourly table.
 
+## Data sources
 
-
-\## Data sources
-
-
-
-Frozen copies are stored in `data/frozen/` :
-
-
+Frozen copies are stored in `data/frozen/` (committed to Git):
 
 | File | Content | Source |
+|---|---|---|
+| `consumption_paca.csv` | Consumption and production in PACA (MW), every 15 or 30 min, since November 2024. Separator `;` | ODRÉ, éCO2mix regional open data |
+| `weather_marseille.csv` | Temperature, wind speed and humidity in Marseille, every hour | Open-Meteo |
 
-| `consumption\_paca.csv` | Consumption and production in PACA (MW), every 15 or 30 min, since November 2024. Separator `;` | ODRÉ, éCO2mix regional open data |
-
-| `weather\_marseille.csv` | Temperature, wind speed and humidity in Marseille, every hour | Open-Meteo |
-
-
-
-\## Installation
-
-
+## Installation
 
 Requires Python ≥ 3.11 (3.12 recommended).
 
-
-
-\*\*With uv\*\*
-
-
+**With uv**
 
 ```bash
-
 git clone <url-of-this-repository>
-
 cd energy-pipeline
-
 uv sync
-
 ```
 
-
-
-\*\*With conda\*\*
-
-
+**With conda**
 
 ```bash
-
 git clone <url-of-this-repository>
-
 cd energy-pipeline
-
 conda create -n mlops python=3.12 -y
-
 conda activate mlops
-
 pip install -e . --group dev
-
 ```
-
-
 
 With conda, omit `uv run` from the commands below.
 
-
-
-\## Settings
-
-
+## Settings
 
 Settings live in `config.toml` (data folder, region code, coordinates of Marseille).
+To read the data from another folder, set the `DATA_DIR` environment variable.
 
-To read the data from another folder, set the `DATA\_DIR` environment variable.
-
-
-
-\## Usage
-
-
+## Usage
 
 ```python
-
 import pandas as pd
+from energy_pipeline.config import load_config
+from energy_pipeline.transform import build_hourly_table, clean_consumption, clean_weather
 
-from energy\_pipeline.config import load\_config
-
-from energy\_pipeline.transform import build\_hourly\_table, clean\_consumption, clean\_weather
-
-
-
-config = load\_config()
-
-consumption = clean\_consumption(
-
-&#x20;   pd.read\_csv(config.data\_dir / "frozen" / "consumption\_paca.csv", sep=";")
-
+config = load_config()
+consumption = clean_consumption(
+    pd.read_csv(config.data_dir / "frozen" / "consumption_paca.csv", sep=";")
 )
-
-weather = clean\_weather(pd.read\_csv(config.data\_dir / "frozen" / "weather\_marseille.csv"))
-
-hourly = build\_hourly\_table(consumption, weather)  # 18190 rows x 9 columns on the frozen data
-
+weather = clean_weather(pd.read_csv(config.data_dir / "frozen" / "weather_marseille.csv"))
+hourly = build_hourly_table(consumption, weather)  # 18190 rows x 9 columns on the frozen data
 ```
 
-
-
-\## Checks
-
-
+## Checks
 
 ```bash
-
 uv run ruff check   # static analysis
-
 uv run pytest       # tests
-
 ```
 
-
-
-\## Output columns (`build\_hourly\_table`)
-
-
+## Output columns (`build_hourly_table`)
 
 One row per UTC hour present in both sources.
 
-
-
 | Column | Unit | Meaning |
-
+|---|---|---|
 | `timestamp` | UTC datetime | Start of the hour |
-
-| `consumption\_mw` | MW | Mean electricity consumption in PACA over the hour |
-
-| `solar\_mw` | MW | Mean solar production |
-
-| `wind\_mw` | MW | Mean wind production |
-
-| `hydro\_mw` | MW | Mean hydroelectric production |
-
-| `thermal\_mw` | MW | Mean thermal (fossil) production |
-
-| `temperature\_c` | °C | Air temperature at 2 m in Marseille |
-
-| `wind\_kmh` | km/h | Wind speed at 10 m |
-
-| `humidity\_pct` | % | Relative humidity at 2 m |
-
-
+| `consumption_mw` | MW | Mean electricity consumption in PACA over the hour |
+| `solar_mw` | MW | Mean solar production |
+| `wind_mw` | MW | Mean wind production |
+| `hydro_mw` | MW | Mean hydroelectric production |
+| `thermal_mw` | MW | Mean thermal (fossil) production |
+| `temperature_c` | °C | Air temperature at 2 m in Marseille |
+| `wind_kmh` | km/h | Wind speed at 10 m |
+| `humidity_pct` | % | Relative humidity at 2 m |
 
 When the same timestamp is published several times, the most reviewed version is kept
-
 (définitives > consolidées > temps réel).
 
-
-
-\## Project layout
-
-
+## Project layout
 
 ```
-
 config.toml               settings
-
-pyproject.toml            settings
-
-src/energy\_pipeline/      code (config.py, transform.py)
-
+src/energy_pipeline/      code (config.py, transform.py)
 tests/                    automatic tests
-
 notebooks/                exploration only (archived messy notebook)
-
 data/frozen/              frozen copy of the data
-
 ```
-
