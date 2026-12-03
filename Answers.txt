@@ -35,3 +35,40 @@ Question 5.
 Question 6.
 
 
+TP2 
+
+Question 1.
+
+La colonne nature indique le niveau de vérification de la valeur :
+-Données temps réel : valeurs provisoires publiées en continu à partir des télémesures, en partie estimées, qui peuvent être corrigées ensuite.
+-Données consolidées : valeurs vérifiées et corrigées après coup (les mois suivants), plus fiables que le temps réel.
+-Données définitives : valeurs figées après le bilan complet et le rapprochement avec les comptages, publiées environ un an après.
+Pour un rapport, ce sont les données définitives les plus fiables (à défaut les consolidées). C'est l'ordre de NATURE_PRIORITY.
+
+Question 2.
+
+L'API archive d'Open-Meteo sert des données observées / réanalysées (ERA5), qui ne sont disponibles qu'avec quelques jours de retard. Pour les dernières heures, la ligne existe dans la grille horaire mais la mesure n'a pas encore été intégrée, d'où des NaN.
+C'est la ligne df = df.dropna(subset=["temperature_c"]) de clean_weather qui supprime ces heures. Elles seront ajoutées lors d'une exécution ultérieure, une fois publiées.
+
+Question 3.
+
+Trop étroite : de vraies valeurs extrêmes (vague de froid, canicule, hausse de la consommation dans le temps) sont rejetées alors qu'elles sont correctes. Le pipeline s'arrête pour rien, et on finit par desserrer ou désactiver le contrôle.
+Trop large : la validation ne détecte plus les vraies erreurs, par exemple une erreur d'unité (kW au lieu de MW, ou une division par 1000 comme dans le notebook : 3.48 au lieu de 3480) ou une valeur aberrante. Les erreurs passent en silence dans la table finale.
+
+Question 4.
+
+Avec strict=True, toute colonne qui n'est pas décrite dans le schéma fait échouer la validation. Si l'API ajoute ou renomme une colonne, on n'écrit pas en silence une table différente de celle documentée (colonne en trop, ou ancienne et nouvelle colonne côte à côte remplies de NaN après la concaténation avec le fichier existant). On a une erreur claire ("column 'x' not in DataFrameSchema") et le fichier sur disque garde exactement les 9 colonnes du README.
+
+Question 5.
+
+Parquet conserve les types : timestamp reste datetime64[ns, UTC] et les colonnes numériques restent float64. Le CSV du TP1 avait tout transformé en texte : il fallait reparser les dates et le fuseau horaire et deviner les types, et il avait ajouté une colonne d'index sans nom ("Unnamed: 0"). Parquet est aussi plus compact et plus rapide à lire.
+
+Question 6.
+
+Exemple : "ingest: 40657 consumption rows, 18192 weather rows" puis "transform: 0 hourly rows". Les deux sources sont arrivées mais la jointure n'a rien trouvé : les timestamps ne correspondent pas (problème de fuseau horaire ou de format de date). On le voit sans ouvrir les données.
+Autre exemple : "save: 36380 rows" au lieu de 18190, le double, ce qui signale des lignes dupliquées.
+
+Question 7.
+
+Une même heure est d'abord publiée en temps réel (provisoire), puis remplacée par une valeur consolidée puis définitives. La nouvelle exécution récupère la version la plus vérifiée disponible aujourd'hui, alors que la ligne déjà sur disque peut être une valeur temps réel corrigée depuis. Garder l'ancienne ligne figerait pour toujours les valeurs provisoires.
+

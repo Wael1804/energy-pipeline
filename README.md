@@ -41,7 +41,24 @@ With conda, omit `uv run` from the commands below.
 Settings live in `config.toml` (data folder, region code, coordinates of Marseille).
 To read the data from another folder, set the `DATA_DIR` environment variable.
 
-## Usage
+## Pipeline
+
+```
+ingest   ->   validate    ->   transform     ->     validate   ->    save
+```
+
+One command builds the whole table and writes it to `data/processed/energy_hourly.parquet`:
+
+```bash
+uv run python -m energy_pipeline.pipeline --source frozen           # frozen copy, no network
+uv run python -m energy_pipeline.pipeline --source api --days 10    # live ODRÉ + Open-Meteo APIs
+```
+
+The pipeline is idempotent: it can be re-run safely any number of times, because rows already
+on disk are replaced by the new ones for the same hour instead of being duplicated.
+If the data fails validation, the command exits with code 1 and nothing is saved.
+
+## Usage in Python
 
 ```python
 import pandas as pd
@@ -86,8 +103,9 @@ When the same timestamp is published several times, the most reviewed version is
 
 ```
 config.toml               settings
-src/energy_pipeline/      code (config.py, transform.py)
+src/energy_pipeline/      code (config.py, ingest.py, validate.py, transform.py, pipeline.py)
 tests/                    automatic tests
 notebooks/                exploration only (archived messy notebook)
 data/frozen/              frozen copy of the data
+data/processed/           output of the pipeline (not committed)
 ```
