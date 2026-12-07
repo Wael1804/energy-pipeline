@@ -108,5 +108,6 @@ Question 6.
 
 Question 7.
 
-
+Supprimer le fichier ne l'efface que de la version actuelle. La clé reste dans l'historique Git, dans le commit précédent, et toute personne qui a cloné ou forké le dépôt l'a. De plus, les dépôts publics sont scannés par des bots en quelques minutes : il faut considérer la clé comme volée.
+La seule vraie solution est de révoquer la clé chez le fournisseur et d'en générer une nouvelle, puis de la mettre dans .env et dans les secrets GitHub
 

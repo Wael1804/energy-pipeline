@@ -77,10 +77,48 @@ hourly = build_hourly_table(consumption, weather)  # 18190 rows x 9 columns on t
 
 ## Checks
 
+
+
 ```bash
 uv run ruff check   # static analysis
 uv run pytest       # tests
 ```
+
+## Automation
+
+Two GitHub Actions workflows live in `.github/workflows/`:
+
+| Workflow | When it runs | What it does |
+|---|---|---|
+| `tests` (`tests.yml`) | On every push to any branch and on every pull request | Installs the exact locked versions (`uv sync --locked`), then runs `ruff check`, `ruff format --check` and `pytest` |
+| `refresh data` (`refresh.yml`) | Every day at 05:17 UTC (06:17 in Paris in winter, 07:17 in summer), or manually with the **Run workflow** button | Runs the pipeline on the last 10 days from the live APIs (`--source api --days 10`), then commits `data/processed/energy_hourly.parquet` if it changed |
+
+Because the pipeline is idempotent, re-fetching 10 days every morning never duplicates rows. It also
+picks up hours published late and corrected values.
+
+**Where to see the results**
+
+- The **tests** badge at the top of this README shows whether the last run passed.
+- The **Actions** tab on GitHub lists every run, with the log of each step.
+- The daily data updates appear in the commit history as `Refresh data YYYY-MM-DD`, made by
+  `github-actions[bot]`. When nothing new was published, the run prints `No new data.` and makes
+  no commit.
+- If a run fails (validation error, API down), nothing is saved or committed and GitHub sends an
+  email notification.
+
+Scheduled runs may start late when GitHub is busy. In a public repository, GitHub switches the schedule off
+after 60 days without activity. Re-enable it from the Actions tab.
+
+Run `git pull` at the start of each working session: the scheduled workflow commits to `main`.
+
+## API keys
+
+Keys are never written in a file tracked by Git.
+
+- **Locally:** put them in a `.env` file at the project root (already in `.gitignore`), for example
+  `DEMO_API_KEY=...`, and run with `uv run --env-file .env python ...`.
+- **On GitHub:** add them under *Settings → Secrets and variables → Actions*. Workflows receive them
+  as environment variables (`${{ secrets.DEMO_API_KEY }}`), and GitHub masks their value in logs.
 
 ## Output columns (`build_hourly_table`)
 
