@@ -15,7 +15,9 @@ notebooks/*.csv
 
 # Data produced by the pipeline (the frozen copy in data/frozen/ IS committed)
 data/raw/
-data/processed/
+data/processed/*
+# ...except the hourly table, which the scheduled workflow refreshes and commits (TP3)
+!data/processed/energy_hourly.parquet
 
 # Editors and operating systems
 .vscode/
