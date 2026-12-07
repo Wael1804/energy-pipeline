@@ -91,5 +91,22 @@ Le workflow tests s'est lancé automatiquement sur la pull request et a mis une 
 
 Question 4.
 
+C'est l'idempotence construite au TP2 : merge_with_existing remplace les heures déjà présentes au lieu de les dupliquer, en gardant la nouvelle ligne. Refaire 10 jours ne crée donc aucun doublon.
+On prend 10 jours plutôt qu'un seul pour plusieurs raisons:
+-Rattraper les runs manqués s'il y en a.
+-Météo en retard : l'archive Open-Meteo n'a les valeurs observées qu'après quelques jours. Les dernières heures sont en NaN et supprimées, il faut les récupérer aux runs suivants.
+-Corrections ODRÉ : des valeurs « temps réel » sont remplacées par des valeurs consolidées. Refetcher les jours récents met ces corrections à jour, puisque la nouvelle ligne gagne.
+
+Question 5.
+
+Chaque commit correspond alors à un vrai changement des données. L'historique reste lisible : on voit quand la table a réellement changé, sans des dizaines de commits identiques qui noient les vrais. Ça évite aussi d'alourdir le dépôt et d'avoir un git push refusé chaque matin parce que le bot a commité.
+
+Question 6.
+
+-Git garde chaque version complète de chaque fichier. Un Parquet est binaire, donc Git ne peut pas stocker juste la différence : chaque rafraîchissement ajoute une copie entière. Le dépôt grossit sans fin, le clone devient lent, et GitHub refuse les fichiers de plus de 100 Mo.
+-des données qui changent souvent créent énormément de commits et des conflits entre plusieurs écrivains (le bot, les membres du groupe). Git n'est pas fait pour interroger ou mettre à jour des données en continu.
+
+Question 7.
+
 
 
