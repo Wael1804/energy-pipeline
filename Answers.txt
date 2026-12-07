@@ -87,5 +87,9 @@ Question 2.
 
 Question 3.
 
+Le workflow tests s'est lancé automatiquement sur la pull request et a mis une croix rouge avant le merge. En plus, l'erreur était sur la branche try-max : main n'a jamais été modifié. On ne merge qu'une fois le check vert
+
+Question 4.
+
 
 
