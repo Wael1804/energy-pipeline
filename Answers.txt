@@ -1,3 +1,5 @@
+TP1
+
 Question 1.
 
 -Des chemins absolus propres à une machine (C:\Users\etudiant\...).
@@ -71,4 +73,19 @@ Autre exemple : "save: 36380 rows" au lieu de 18190, le double, ce qui signale d
 Question 7.
 
 Une même heure est d'abord publiée en temps réel (provisoire), puis remplacée par une valeur consolidée puis définitives. La nouvelle exécution récupère la version la plus vérifiée disponible aujourd'hui, alors que la ligne déjà sur disque peut être une valeur temps réel corrigée depuis. Garder l'ancienne ligne figerait pour toujours les valeurs provisoires.
+
+TP3
+
+Question 1.
+
+Avec --locked, la machine installe exactement les versions de uv.lock, donc le résultat est reproductible. Si le lock ne correspond plus à pyproject.toml, le job échoue tout de suite avec un message clair. Sans --locked, uv recalculerait les versions sans rien dire : le serveur testerait d'autres versions, et un test pourrait passer ou casser
+
+Question 2.
+
+-Les chemins absolus : la machine Linux de GitHub n'a pas ce dossier, donc FileNotFoundError.
+-La dépendance non déclarée (seaborn) : elle n'est pas dans pyproject.toml, donc pas installée, donc ModuleNotFoundError dès les imports.
+
+Question 3.
+
+
 
