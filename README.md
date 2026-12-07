@@ -1,5 +1,7 @@
 # energy-pipeline
 
+![tests](https://github.com/Wael1804/energy-pipeline/actions/workflows/tests.yml/badge.svg)
+
 Joins the electricity consumption and production of Provence-Alpes-Côte d'Azur with the
 weather in Marseille into one clean hourly table.
 
