@@ -56,3 +56,14 @@ def thermosensitivity(daily: pd.DataFrame, threshold_c: float = HEATING_THRESHOL
 def high_demand_threshold(daily: pd.DataFrame, quantile: float = 0.85) -> float:
     """Daily mean consumption (MW) above which a day counts as a high-demand day."""
     return float(daily["mean_mw"].quantile(quantile))
+
+
+def weekend_ratio(daily: pd.DataFrame) -> float:
+    """Mean daily consumption on weekends divided by the mean on weekdays (Monday to Friday).
+
+    Below 1 when weekends consume less than working days (offices, industry closed).
+    """
+    is_weekend = pd.to_datetime(daily["date"]).dt.dayofweek >= 5
+    if is_weekend.all() or not is_weekend.any():
+        return float("nan")
+    return float(daily.loc[is_weekend, "mean_mw"].mean() / daily.loc[~is_weekend, "mean_mw"].mean())
