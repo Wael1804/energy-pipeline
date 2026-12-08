@@ -111,3 +111,39 @@ Question 7.
 Supprimer le fichier ne l'efface que de la version actuelle. La clé reste dans l'historique Git, dans le commit précédent, et toute personne qui a cloné ou forké le dépôt l'a. De plus, les dépôts publics sont scannés par des bots en quelques minutes : il faut considérer la clé comme volée.
 La seule vraie solution est de révoquer la clé chez le fournisseur et d'en générer une nouvelle, puis de la mettre dans .env et dans les secrets GitHub
 
+TP4
+
+Question 1. En juillet, Paris est en UTC+2 : le jour UTC se termine à 02:00 heure locale. Avec des jours UTC, les heures de 0 h à 2 h du matin seraient rattachées à la veille. L'heure de pointe serait décalée de 2 h en été et de 1 h en hiver : le pic de 19 h local apparaîtrait à 17 h. Les comparaisons entre saisons seraient donc fausses.
+
+Question 2. energy_gwh (une somme sur les heures) serait très faux : avec 5 heures, on aurait environ 1/5 de l'énergie réelle. Le pic serait faux lui aussi si les heures du soir manquent. En revanche, renewable_share (un ratio de deux sommes) et mean_mw bougeraient peu.
+
+Question 3. L'électricité circule sur le réseau national. PACA importe une grande partie de son électricité d'autres régions (nucléaire), et peut exporter une partie de ce qu'elle produit. Production régionale et consommation régionale ne portent donc pas sur les mêmes électrons. L'avertissement doit figurer sur le tableau de bord, à côté du chiffre (sous-titre ou infobulle), pas seulement dans le code.
+
+Exercice A.3. 25 °C est au-dessus du seuil de 15 °C, donc ce jour n'est pas un jour froid et il est exclu de la régression. Les trois autres points sont parfaitement alignés, avec une pente de −100, d'où une thermosensibilité de 100.
+
+Question 4. La cible est justement « mean_mw > seuil » : avec mean_mw du jour en entrée, le modèle n'a qu'à comparer une variable au seuil, donc le score est parfait. Mais le matin, la consommation du jour n'est pas encore connue : le modèle est inutilisable. C'est une fuite de données (data leakage, ou target leakage).
+
+Question 5. Les jours consécutifs se ressemblent beaucoup (autocorrélation). Avec un découpage aléatoire, le modèle a vu à l'entraînement les voisins directs des jours de test : il reconnaît la semaine froide au lieu de généraliser. En usage réel, on prédit un futur dont on n'a vu aucun voisin, donc le score est surestimé.
+
+Question 6. Le seuil contiendrait une information sur la période de test, comme son niveau de consommation futur (par exemple un hiver plus froid). L'étiquetage de l'entraînement dépendrait donc de données qu'on n'est pas censé connaître, et l'évaluation serait optimiste.
+
+Question 7. La baseline est la référence : c'est ce qu'on obtient sans rien apprendre, en prédisant toujours « jour ordinaire ». Elle aurait environ 85 % d'accuracy, ce qui montre que l'accuracy est trompeuse ici. Un modèle ne vaut quelque chose que s'il bat la baseline, et la garder dans le même tableau MLflow permet de le voir directement.
+
+Question 8. C'est probablement mean_mw_lag1, la consommation d'hier, qui contribue le plus (avec la température du jour). La consommation varie peu d'un jour à l'autre, donc le problème est facile : « aujourd'hui ressemble à hier ». Une question plus difficile et plus utile serait de prédire plusieurs jours à l'avance sans la consommation d'hier, uniquement avec les prévisions météo, ou de détecter le premier jour d'une vague de froid.
+
+Question 9. Les métriques n'ont de sens que pour une période de test et un seuil donnés. Dans trois mois, la période de test aura avancé et le seuil changé : les scores ne seront plus comparables. Ces paramètres permettent de savoir exactement sur quelles données un modèle enregistré a été entraîné et évalué, de reproduire le découpage, et de comparer des choses comparables.
+
+Exercice D. KNN fait moins bien (f1 = 0.738 avec 5 voisins, 0.435 avec 15). La version 2 est encore un gradient boosting, avec les mêmes paramètres et le même f1. Ce n'est pas le même run : tous les modèles ont été réentraînés dans de nouveaux runs, avec un nouveau run_id. Le registre pointe vers un run précis, pas vers « un type de modèle ».
+
+Question 10.
+
+Silhouette (entre −1 et 1) : mesure à quel point chaque jour est plus proche de son groupe que du groupe voisin. Elle doit être haute.
+Davies-Bouldin : rapport entre la dispersion à l'intérieur des groupes et la distance entre les groupes. Il doit être bas.
+stability_ari : accord entre les clusterings lancés avec des graines différentes (1 = toujours les mêmes groupes). Il doit être haut.
+smallest_cluster_days : taille du plus petit groupe. Elle doit être assez grande : un groupe de quelques jours n'est qu'une poignée de cas particuliers.
+
+Question 11. Si les groupes changent quand on change seulement le point de départ aléatoire, ils sont un artefact de l'algorithme et non une structure des données. Les groupes décrits dans le rapport (leurs noms, les jours qu'ils contiennent) changeraient à chaque exécution : les conclusions ne sont pas reproductibles.
+
+Question 12. Non. La silhouette favorise peu de groupes bien séparés, et k=2 revient presque à séparer hiver et été, ce que le calendrier donne déjà. Un regroupement un peu moins bien noté peut être plus utile. La décision finale revient à l'utilisateur métier (l'exploitant du réseau) avec le data scientist, selon l'usage qui en sera fait. Les métriques servent seulement à écarter les mauvaises options.
+
+Exercice G. Ward n'a pas de predict : pour affecter le jour de demain à un groupe, il faudrait refaire tout le clustering, ce qui peut changer les groupes des jours passés. Pour un produit, il faut un modèle qui a un predict (KMeans, GaussianMixture), ou entraîner un classifieur sur les étiquettes obtenues. C'est pour ça que mon code ne sauvegarde pas le modèle Ward et ne le laisse jamais être choisi.

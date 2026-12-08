@@ -15,7 +15,7 @@ import mlflow
 import numpy as np
 import pandas as pd
 from mlflow.models import infer_signature
-from sklearn.cluster import KMeans
+from sklearn.cluster import AgglomerativeClustering, KMeans
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -179,13 +179,47 @@ def run_clustering(hourly: pd.DataFrame, experiment: str = "daily-profiles") -> 
                 signature=infer_signature(profiles, labels),
                 input_example=profiles.head(3),
             )
-            results.append({"run_id": run.info.run_id, "n_clusters": n_clusters, **metrics})
+            results.append(
+                {"run_id": run.info.run_id, "model": "kmeans", "n_clusters": n_clusters, **metrics}
+            )
             logger.info(
                 "k=%d silhouette=%.3f davies_bouldin=%.3f stability=%.3f smallest=%d",
                 n_clusters,
                 metrics["silhouette"],
                 metrics["davies_bouldin"],
                 metrics["stability_ari"],
+                sizes.min(),
+            )
+
+    for n_clusters in CLUSTER_COUNTS:
+        with mlflow.start_run(run_name=f"ward_k{n_clusters}") as run:
+            labels = AgglomerativeClustering(n_clusters=n_clusters, linkage="ward").fit_predict(
+                profiles
+            )
+            sizes = np.bincount(labels)
+            metrics = {
+                "silhouette": silhouette_score(profiles, labels),
+                "davies_bouldin": davies_bouldin_score(profiles, labels),
+                "smallest_cluster_days": int(sizes.min()),
+            }
+            mlflow.log_params(
+                {"model": "agglomerative_ward", "n_clusters": n_clusters, "days": len(profiles)}
+            )
+            mlflow.log_metrics(metrics)
+            results.append(
+                {
+                    "run_id": run.info.run_id,
+                    "model": "agglomerative_ward",
+                    "n_clusters": n_clusters,
+                    "stability_ari": float("nan"),
+                    **metrics,
+                }
+            )
+            logger.info(
+                "ward k=%d silhouette=%.3f davies_bouldin=%.3f smallest=%d",
+                n_clusters,
+                metrics["silhouette"],
+                metrics["davies_bouldin"],
                 sizes.min(),
             )
     return pd.DataFrame(results)
