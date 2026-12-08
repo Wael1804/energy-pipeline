@@ -10,6 +10,7 @@ import argparse
 import logging
 from itertools import combinations
 
+import matplotlib.pyplot as plt
 import mlflow
 import numpy as np
 import pandas as pd
@@ -19,6 +20,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
+    ConfusionMatrixDisplay,
     adjusted_rand_score,
     davies_bouldin_score,
     f1_score,
@@ -27,6 +29,7 @@ from sklearn.metrics import (
     roc_auc_score,
     silhouette_score,
 )
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -42,7 +45,11 @@ CLUSTERING_NAME = "daily-profile-clusters"
 RANDOM_STATE = 42
 # MLflow saves scikit-learn models in a format that refuses to load unknown object types.
 # Tree-based models contain this one; we list it because we created these files ourselves.
-TRUSTED_TYPES = ["sklearn.tree._tree.Tree"]
+TRUSTED_TYPES = [
+    "sklearn.tree._tree.Tree",
+    "sklearn.neighbors._kd_tree.KDTree",
+    "sklearn.metrics._dist_metrics.EuclideanDistance64",
+]
 
 # name -> (estimator class, list of parameter sets to try)
 CLASSIFIER_GRID = {
@@ -62,6 +69,7 @@ CLASSIFIER_GRID = {
             {"n_estimators": 300, "learning_rate": 0.05, "random_state": RANDOM_STATE},
         ],
     ),
+    "k_neighbors": (KNeighborsClassifier, [{"n_neighbors": 5}, {"n_neighbors": 15}]),
 }
 CLUSTER_COUNTS = [2, 3, 4, 5, 6]
 STABILITY_SEEDS = [0, 1, 2, 3, 4]
@@ -100,9 +108,8 @@ def run_classification(hourly: pd.DataFrame, experiment: str = "high-demand-day"
                     [("scale", StandardScaler()), ("model", estimator_class(**params))]
                 )
                 model.fit(x_train, y_train)
-                metrics = classification_metrics(
-                    y_test, model.predict(x_test), model.predict_proba(x_test)[:, 1]
-                )
+                y_pred = model.predict(x_test)
+                metrics = classification_metrics(y_test, y_pred, model.predict_proba(x_test)[:, 1])
                 mlflow.log_params({"model": name, **params})
                 mlflow.log_params(
                     {
@@ -114,6 +121,13 @@ def run_classification(hourly: pd.DataFrame, experiment: str = "high-demand-day"
                     }
                 )
                 mlflow.log_metrics(metrics)
+
+                display = ConfusionMatrixDisplay.from_predictions(
+                    y_test, y_pred, display_labels=["ordinary", "high demand"]
+                )
+                mlflow.log_figure(display.figure_, "confusion_matrix.png")
+                plt.close(display.figure_)
+
                 mlflow.sklearn.log_model(
                     model,
                     name="model",
