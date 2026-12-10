@@ -80,3 +80,40 @@ def daily_profiles(hourly: pd.DataFrame) -> pd.DataFrame:
     table = table.div(table.mean(axis=1), axis=0)
     table.columns = [f"h{hour:02d}" for hour in table.columns]
     return table
+
+
+SEASON_MONTHS = {
+    "Winter": (12, 1, 2),
+    "Spring": (3, 4, 5),
+    "Summer": (6, 7, 8),
+    "Autumn": (9, 10, 11),
+}
+SEASONS = {month: season for season, months in SEASON_MONTHS.items() for month in months}
+
+
+def peak_moment(hour: int) -> str:
+    if 5 <= hour < 11:
+        return "morning"
+    if 11 <= hour < 17:
+        return "midday"
+    if 17 <= hour < 23:
+        return "evening"
+    return "night"
+
+
+def name_day_types(profiles: pd.DataFrame, labels: pd.Series) -> dict[int, str]:
+    """A readable name for each type of day (TP4, Exercise F): its main season and its peak.
+
+    For example "Winter days, evening peak (19:00)". The name is computed from the days of the
+    cluster, so it stays right even if k-means numbers the clusters differently after a new run.
+    """
+    seasons = pd.Series(pd.to_datetime(profiles.index).month, index=profiles.index).map(SEASONS)
+    names = {}
+    for cluster in sorted(int(label) for label in labels.unique()):
+        days = labels.index[labels == cluster]
+        season = seasons[days].mode()[0]
+        peak_hour = int(profiles.loc[days].mean().to_numpy().argmax())
+        names[cluster] = f"{season} days, {peak_moment(peak_hour)} peak ({peak_hour}:00)"
+    if len(set(names.values())) < len(names):  # two types with the same description
+        names = {cluster: f"{name} [type {cluster}]" for cluster, name in names.items()}
+    return names

@@ -38,3 +38,27 @@ def test_make_target_refuses_a_test_period_with_one_class():
     # Consumption keeps rising: every test day is above the training threshold.
     with pytest.raises(ValueError, match="only one class"):
         features.make_target(train, test)
+
+
+# TP5, Exercise C
+def test_name_day_types_uses_the_season_and_the_peak_hour():
+    winter = pd.date_range("2025-01-06", periods=3, freq="D").date
+    summer = pd.date_range("2025-07-07", periods=3, freq="D").date
+    evening_peak = [1.0] * 24
+    evening_peak[19] = 2.0
+    midday_peak = [1.0] * 24
+    midday_peak[13] = 2.0
+    profiles = pd.DataFrame(
+        [evening_peak] * 3 + [midday_peak] * 3,
+        index=list(winter) + list(summer),
+        columns=[f"h{hour:02d}" for hour in range(24)],
+    )
+    # Cluster numbers chosen on purpose: the name must not depend on them.
+    labels = pd.Series([1, 1, 1, 0, 0, 0], index=profiles.index)
+
+    names = features.name_day_types(profiles, labels)
+
+    assert names == {
+        0: "Summer days, midday peak (13:00)",
+        1: "Winter days, evening peak (19:00)",
+    }
