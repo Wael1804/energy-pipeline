@@ -139,6 +139,20 @@ One row per UTC hour present in both sources.
 When the same timestamp is published several times, the most reviewed version is kept
 (définitives > consolidées > temps réel).
 
+## Application
+
+```bash
+uv run streamlit run app/streamlit_app.py     # conda: streamlit run app/streamlit_app.py
+```
+
+The browser opens http://localhost:8501 (stop with Ctrl+C). Four tabs: the indicators with their
+definitions, the probability and decision for a high-demand day (one day, or many from a CSV), the
+types of day found by clustering, and the monitoring of the data.
+
+The application only reads files committed to Git, so it works from a fresh clone:
+`data/processed/energy_hourly.parquet` (refreshed every day), `models/*.joblib` and their cards
+`models/*.json`. After retraining, run `python -m energy_pipeline.export_models` and commit `models/`.
+
 ## Project layout
 
 ```
@@ -148,4 +162,7 @@ tests/                    automatic tests
 notebooks/                exploration only (archived messy notebook)
 data/frozen/              frozen copy of the data
 data/processed/           output of the pipeline (not committed)
+app/                      the Streamlit application
+.streamlit/config.toml    colours and fonts of the application
+models/                   exported models (.joblib) and their cards (.json)
 ```

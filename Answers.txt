@@ -147,3 +147,26 @@ Question 11. Si les groupes changent quand on change seulement le point de dépa
 Question 12. Non. La silhouette favorise peu de groupes bien séparés, et k=2 revient presque à séparer hiver et été, ce que le calendrier donne déjà. Un regroupement un peu moins bien noté peut être plus utile. La décision finale revient à l'utilisateur métier (l'exploitant du réseau) avec le data scientist, selon l'usage qui en sera fait. Les métriques servent seulement à écarter les mauvaises options.
 
 Exercice G. Ward n'a pas de predict : pour affecter le jour de demain à un groupe, il faudrait refaire tout le clustering, ce qui peut changer les groupes des jours passés. Pour un produit, il faut un modèle qui a un predict (KMeans, GaussianMixture), ou entraîner un classifieur sur les étiquettes obtenues. C'est pour ça que mon code ne sauvegarde pas le modèle Ward et ne le laisse jamais être choisi.
+
+TP 5
+
+Question 1. Les trois éléments à regarder en premier :
+
+Les dates d'entraînement et de test (train_from/train_to, test_from/test_to) : le modèle a-t-il été entraîné sur des données assez récentes ? Ses données couvraient-elles une situation comme ce mois de mars ?
+Le seuil threshold_mw : il est fixé en MW à partir des données d'entraînement. Si le niveau de consommation a changé depuis, la définition d'un « jour de forte demande » ne correspond plus à la réalité.
+Les métriques de test (f1, precision, recall) : elles donnent le taux d'erreur attendu. Avec un recall de 0,79, le modèle rate déjà environ 1 jour de forte demande sur 5. L'erreur signalée est peut-être normale.
+
+Le run_id et la version permettent ensuite de vérifier que l'application utilise bien le modèle prévu, et de retrouver ce run dans MLflow.
+
+Question 2. Un .joblib, c'est du pickle : le charger peut exécuter n'importe quel code. Ici, c'est acceptable parce que nous l'avons produit nous-mêmes, à partir de notre propre entraînement. Il est dans notre dépôt, il passe par nos commits et nos revues, et seule notre application le charge. Ce ne serait pas acceptable pour un fichier venant de l'extérieur : téléchargé sur Internet, envoyé par un utilisateur via l'application, ou ajouté par une pull request d'un inconnu.
+
+Question 3. Sans ttl, st.cache_data garde la table tant que le serveur Streamlit tourne. Demain, après le rafraîchissement et le git pull, l'utilisateur verrait encore les anciennes données. Le bandeau finirait même par passer au rouge (données « trop vieilles ») alors que des données fraîches existent sur le disque, et ça durerait jusqu'au redémarrage de l'application. Avec ttl=3600, les données affichées ont au plus une heure de retard.
+
+Question 4. Toute la logique (KPIs, features, nommage des types de jour) est dans src/ et elle est testée par pytest. L'application ne fait qu'afficher, et un script Streamlit est difficile à tester en détail : le smoke test vérifie seulement qu'il démarre. Si on remplace Streamlit par un autre outil (Dash, une API, Power BI…), on réutilise les mêmes fonctions et on ne réécrit que l'affichage. Les chiffres restent identiques partout, sans calcul en double qui risquerait de diverger.
+
+Question 5.
+
+Le code vient du dépôt GitHub (src/, app/) récupéré par git clone.
+Les données viennent de data/processed/energy_hourly.parquet, commité et rafraîchi chaque jour par le bot.
+Les modèles viennent de models/*.joblib et de leurs fiches .json, exportés puis commités.
+Les paquets sont téléchargés depuis PyPI par pip install -e .
