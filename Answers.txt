@@ -170,3 +170,34 @@ Le code vient du dépôt GitHub (src/, app/) récupéré par git clone.
 Les données viennent de data/processed/energy_hourly.parquet, commité et rafraîchi chaque jour par le bot.
 Les modèles viennent de models/*.joblib et de leurs fiches .json, exportés puis commités.
 Les paquets sont téléchargés depuis PyPI par pip install -e .
+
+TP6
+
+Question 1. Avec les 30 jours précédents comme référence, on compare novembre à octobre. Chaque automne, la température baisse (15,0 °C en moyenne sur la période précédente contre 11,7 °C sur la période actuelle) et la consommation monte avec le chauffage. Tout serait signalé en dérive, et plus fort qu'en comparant d'une année sur l'autre : score 1,08 pour temperature_c et 1,63 pour consumption_mw, contre 0,38 et 0,43. C'est le rythme des saisons, pas un problème : une fausse alerte qui reviendrait chaque année (et pareil au printemps).
+Avec tout l'historique, la référence mélange toutes les saisons, c'est une « année moyenne ». Un mois d'hiver ou d'été s'en écarte toujours (temperature_c 0,70, humidity_pct 0,77, solar_mw 0,31). La dérive dépendrait donc surtout du mois de l'année. En plus, la référence grossit et change à chaque exécution, donc les scores d'un mois à l'autre ne sont pas comparables.
+
+Question 2. Dans la page Evidently, la période actuelle (10 novembre au 9 décembre 2026) a une température moyenne de 11,7 °C, contre 10,1 °C un an plus tôt : environ 1,7 °C d'écart (2,4 °C sur la médiane, 12,3 contre 9,9 °C).
+- Le pipeline est-il cassé ? Non. La fraîcheur et la complétude sont OK, la validation pandera est passée et les valeurs sont plausibles. La consommation est plus basse (4590 MW contre 4891 MW en moyenne), ce qui est cohérent avec un automne plus doux. La dérive mesure un changement dans le monde, pas une erreur dans les données.
+- Un modèle entraîné l'an dernier est-il encore valide ? On ne peut pas le savoir avec la dérive seule. Ses entrées sont un peu différentes, mais la relation température → consommation peut rester la même. Il faut mesurer la performance avec les vraies étiquettes
+- Ce sont trois questions différentes : « les données ont-elles changé ? » (dérive), « les données sont-elles fausses ? » (fraîcheur, complétude, validation), « le modèle se trompe-t-il plus ? » (performance).
+
+Question 3. Des données périmées ou incomplètes viennent d'une panne du pipeline : l'application affiche des chiffres faux ou vieux, et il y a une action claire (relancer, combler le trou). La dérive, elle, est le plus souvent un vrai changement du monde (météo, saison, comportements) : les données sont justes. Si elle était bloquante, le run serait rouge presque tous les jours (4 colonnes sur 5 dérivent en ce moment). On finirait par ignorer les runs rouges, y compris les vraies pannes, et bloquer n'arrangerait rien puisqu'il n'y a rien à réparer.
+Je rendrais la dérive bloquante quand elle révèle une erreur de données et pas un changement du monde : un changement d'unité (kW au lieu de MW, score énorme), un capteur bloqué sur une valeur constante, solar_mw à 0 en plein jour. Il faudrait alors un seuil beaucoup plus haut et choisi colonne par colonne. Ou bien quand un modèle prend des décisions automatiques : si ses entrées sortent du domaine d'entraînement, on bloque ses prédictions ou le déploiement d'une nouvelle version.
+
+Question 4. Sans method=, Evidently choisit le test selon le nombre de lignes. Avec 720 lignes (moins de 1000) Les scores deviennent des p-values : 0,0 pour consumption_mw, temperature_c, wind_kmh et humidity_pct, et 0,0056 pour solar_mw. Une p-value signale une dérive quand elle est PETITE (value < threshold). La ligne drifted = value > threshold donnerait donc l'inverse : 0,0 > 0,05 est faux, aucune colonne ne serait en dérive alors que K-S les signale toutes.
+
+Exercice B. Avec 3 jours supprimés au milieu du dernier mois : la complétude détecte le trou (72 heures manquantes sur 720, soit 10 % > 2 %, "72 hours missing in 30 days"). La fraîcheur seule ne l'aurait pas vu : elle ne regarde que la dernière ligne, qui est toujours récente (61,9 h, ok: True).
+
+Question 5. Sans if: always(), le jour où le contrôle échoue (code de sortie 1), toutes les étapes suivantes sont sautées :
+- la page monitoring.html n'est pas sauvegardée comme artifact, alors que c'est justement le jour où on en a besoin pour comprendre le problème ;
+- ni la table ni monitoring.json ne sont commités. Les données que le pipeline a réussi à récupérer sont perdues, et le monitoring.json du dépôt garde l'état « ok » de la veille : l'onglet Monitoring de l'application afficherait que tout va bien.
+
+Question 6. Pour un workflow planifié (schedule), GitHub envoie la notification à une seule personne : celle qui a créé le workflow, ou la dernière qui a modifié la ligne cron (ou celle qui l'a réactivé). Pour un lancement manuel, c'est la personne qui a cliqué sur Run workflow. Dans un projet de groupe, un seul membre reçoit l'email, et les autres ne savent rien tant qu'ils n'ouvrent pas l'onglet Actions.
+Pour que tout le groupe soit prévenu, j'ajouterais une dernière étape avec if: failure() qui :
+- ouvre une issue GitHub (gh issue create) en mentionnant tous les membres : chacun reçoit une notification ;
+- ou envoie un message sur le canal du groupe (Discord, Slack, Teams) par un webhook, dont l'URL est rangée dans les secrets GitHub.
+
+
+Exercice C. classifier_performance (dans monitoring.py) calcule la precision et le recall du classifieur exporté sur les 30 derniers jours, avec le seuil de la fiche du modèle (5230 MW), et les ajoute à monitoring.json (clé "classifier"). Résultat : 4 vrais jours de forte demande, 5 prédits, precision 0,60 et recall 0,75, contre 0,97 et 0,79 sur la fiche. Le recall est proche ; la precision baisse (2 fausses alertes sur 5), mais 30 jours et 4 jours positifs, c'est trop peu pour conclure.
+
+Exercice D. cluster_shares ajoute à monitoring.json la part de chaque cluster sur les 30 derniers jours et sur les mêmes jours un an plus tôt. Résultat : cluster 0 (« Winter days, evening peak (19:00) ») à 79 % et cluster 1 (« Summer days, midday peak (13:00) ») à 21 % cette année, contre 93 % et 7 % l'an dernier (29 jours complets de chaque côté). Il y a donc trois fois plus de jours « d'été » avec un pic à midi en novembre 2026 : c'est cohérent avec l'automne plus doux (moins de chauffage le soir, plus de soleil). Le modèle n'est pas cassé, la répartition a changé.

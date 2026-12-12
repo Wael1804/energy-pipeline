@@ -11,15 +11,22 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+import joblib
 import pandas as pd
 from evidently import Report
 from evidently.presets import DataDriftPreset, DataSummaryPreset
+from sklearn.metrics import precision_score, recall_score
 
+from energy_pipeline import features, kpis
 from energy_pipeline.config import PROJECT_ROOT, load_config
 from energy_pipeline.pipeline import OUTPUT_NAME
 
 logger = logging.getLogger("energy_pipeline")
 REPORTS_DIR = PROJECT_ROOT / "reports"
+MODELS_DIR = PROJECT_ROOT / "models"
+# Same names as in train.py (not imported from there: train.py loads MLflow)
+CLASSIFIER_NAME = "high-demand-classifier"
+CLUSTERING_NAME = "daily-profile-clusters"
 
 MAX_AGE_HOURS = 72  # older than this, the table is called stale
 MAX_MISSING_HOURS_SHARE = 0.02  # share of hours absent from the last 30 days
@@ -97,6 +104,60 @@ def drift_report(reference: pd.DataFrame, current: pd.DataFrame, html_path: Path
     return drifted
 
 
+def load_model(name: str, models_dir: Path = MODELS_DIR):
+    """The exported model and its card, or (None, None) if it has not been exported."""
+    model_path, card_path = models_dir / f"{name}.joblib", models_dir / f"{name}.json"
+    if not (model_path.exists() and card_path.exists()):
+        return None, None
+    return joblib.load(model_path), json.loads(card_path.read_text(encoding="utf-8"))
+
+
+def classifier_performance(
+    hourly: pd.DataFrame, model, card: dict, days: int = CURRENT_DAYS
+) -> dict:
+    """Exercise C. Precision and recall of the classifier on the last `days` days.
+
+    The true label of a day (was mean_mw above the threshold?) is known the day after, so every
+    day of the table except possibly today can be scored. The threshold is the one saved on the
+    model card: the definition of a high-demand day must not change after training.
+    """
+    threshold = float(card["params"]["threshold_mw"])
+    table = features.build_daily_features(kpis.daily_summary(hourly)).tail(days)
+    y_true = (table["mean_mw"] > threshold).astype(int)
+    y_pred = model.predict(table[features.CLASSIFIER_FEATURES])
+    return {
+        "days": len(table),
+        "period": [str(table["date"].min()), str(table["date"].max())],
+        "threshold_mw": threshold,
+        "high_demand_days": int(y_true.sum()),
+        "predicted_high_demand_days": int(y_pred.sum()),
+        # zero_division=0: with no high-demand day in the window, the score is 0, not an error
+        "precision": round(float(precision_score(y_true, y_pred, zero_division=0)), 4),
+        "recall": round(float(recall_score(y_true, y_pred, zero_division=0)), 4),
+        "model_card": {
+            "precision": card["metrics"].get("precision"),
+            "recall": card["metrics"].get("recall"),
+        },
+    }
+
+
+def cluster_shares(reference: pd.DataFrame, current: pd.DataFrame, model) -> dict:
+    """Exercise D. Share of each cluster in the current period and one year earlier."""
+
+    def shares(hourly: pd.DataFrame) -> dict:
+        profiles = features.daily_profiles(hourly)
+        if profiles.empty:
+            return {"days": 0, "shares": {}}
+        labels = pd.Series(model.predict(profiles))
+        counts = labels.value_counts(normalize=True).sort_index()
+        return {
+            "days": len(profiles),
+            "shares": {str(cluster): round(float(share), 4) for cluster, share in counts.items()},
+        }
+
+    return {"reference": shares(reference), "current": shares(current)}
+
+
 def run(reports_dir: Path = REPORTS_DIR, now: datetime | None = None) -> dict:
     """Compute every check, write reports/monitoring.html and reports/monitoring.json."""
     hourly = pd.read_parquet(load_config().data_dir / "processed" / OUTPUT_NAME)
@@ -110,6 +171,12 @@ def run(reports_dir: Path = REPORTS_DIR, now: datetime | None = None) -> dict:
         "current_period": [str(current["timestamp"].min()), str(current["timestamp"].max())],
         "drift": drift_report(reference, current, reports_dir / "monitoring.html"),
     }
+    classifier, classifier_card = load_model(CLASSIFIER_NAME)
+    if classifier is not None:
+        summary["classifier"] = classifier_performance(hourly, classifier, classifier_card)
+    clustering, _ = load_model(CLUSTERING_NAME)
+    if clustering is not None:
+        summary["clusters"] = cluster_shares(reference, current, clustering)
     (reports_dir / "monitoring.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 
@@ -135,6 +202,10 @@ def main() -> None:
     logger.info("completeness: %s", summary["completeness"])
     for column, result in summary["drift"].items():
         logger.info("drift %s: %s", column, result)
+    if "classifier" in summary:
+        logger.info("classifier: %s", summary["classifier"])
+    if "clusters" in summary:
+        logger.info("clusters: %s", summary["clusters"])
 
     problems = failed_checks(summary)
     for problem in problems:

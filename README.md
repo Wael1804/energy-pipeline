@@ -91,7 +91,7 @@ Two GitHub Actions workflows live in `.github/workflows/`:
 | Workflow | When it runs | What it does |
 |---|---|---|
 | `tests` (`tests.yml`) | On every push to any branch and on every pull request | Installs the exact locked versions (`uv sync --locked`), then runs `ruff check`, `ruff format --check` and `pytest` |
-| `refresh data` (`refresh.yml`) | Every day at 05:17 UTC (06:17 in Paris in winter, 07:17 in summer), or manually with the **Run workflow** button | Runs the pipeline on the last 10 days from the live APIs (`--source api --days 10`), then commits `data/processed/energy_hourly.parquet` if it changed |
+| `refresh data` (`refresh.yml`) | Every day at 05:17 UTC (06:17 in Paris in winter, 07:17 in summer), or manually with the **Run workflow** button | Runs the pipeline on the last 10 days from the live APIs (`--source api --days 10`), runs the monitoring checks (see [Monitoring](#monitoring)), then commits `data/processed/energy_hourly.parquet` and `reports/monitoring.json` if they changed |
 
 Because the pipeline is idempotent, re-fetching 10 days every morning never duplicates rows. It also
 picks up hours published late and corrected values.
@@ -110,6 +110,39 @@ Scheduled runs may start late when GitHub is busy. In a public repository, GitHu
 after 60 days without activity. Re-enable it from the Actions tab.
 
 Run `git pull` at the start of each working session: the scheduled workflow commits to `main`.
+
+## Monitoring
+
+A data failure raises no error: the application still loads, but the figures are old or wrong.
+`src/energy_pipeline/monitoring.py` checks the hourly table after each refresh:
+
+```bash
+uv run python -m energy_pipeline.monitoring           # writes reports/monitoring.html and .json
+uv run python -m energy_pipeline.monitoring --check   # same, exits with code 1 if a check fails
+```
+
+| Check | Question | Threshold | Blocking? |
+|---|---|---|---|
+| Freshness | Is the last row recent? | Older than **72 hours** = stale | Yes |
+| Completeness | Are hours missing from the last 30 days? | More than **2 %** of hours missing (about 14 h out of 720) | Yes |
+| Drift | Are the last 30 days distributed like the same 30 days one year earlier? | Wasserstein distance > 0.1 on `consumption_mw`, `temperature_c`, `wind_kmh`, `humidity_pct`, `solar_mw` | No, reported only |
+
+Drift is not blocking: a warmer autumn than last year is a change in the world, not a broken
+pipeline. It is shown in the **Monitoring** tab of the application and in the Evidently page.
+
+**Outputs**
+
+- `reports/monitoring.json`: a short summary, committed by the scheduled workflow every day.
+- `reports/monitoring.html`: the full Evidently page (not committed, see `.gitignore`). In the
+  workflow it is kept for 14 days as the `monitoring-report` artifact of each run.
+
+**What a red run means.** The `refresh data` workflow runs the monitoring with `--check` after the
+pipeline. If it turns red at *Monitor the data*, the table is stale or has a gap: read the
+`CHECK FAILED` line in the log. Usually an API did not publish (start the run again later), or the
+table has a gap older than the 10 refreshed days (fill it once with
+`uv run python -m energy_pipeline.pipeline --source api --days 20`). The monitoring report and
+summary are still saved and committed (`if: always()`), and GitHub emails the owner of the
+workflow.
 
 ## API keys
 
@@ -157,7 +190,8 @@ The application only reads files committed to Git, so it works from a fresh clon
 
 ```
 config.toml               settings
-src/energy_pipeline/      code (config.py, ingest.py, validate.py, transform.py, pipeline.py)
+src/energy_pipeline/      code (config.py, ingest.py, validate.py, transform.py, pipeline.py, monitoring.py)
+reports/                  monitoring.json (committed) and monitoring.html (not committed)
 tests/                    automatic tests
 notebooks/                exploration only (archived messy notebook)
 data/frozen/              frozen copy of the data
