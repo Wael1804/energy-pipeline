@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-14T22:45:51+00:00",
-  "rows": 18550,
+  "generated_at": "2026-12-16T01:16:02+00:00",
+  "rows": 18598,
   "freshness": {
-    "last_timestamp": "2026-12-13T23:00:00+00:00",
-    "age_hours": 23.8,
+    "last_timestamp": "2026-12-15T23:00:00+00:00",
+    "age_hours": 2.3,
     "ok": true
   },
   "completeness": {
@@ -13,50 +13,50 @@
     "ok": true
   },
   "reference_period": [
-    "2025-11-14 00:00:00+00:00",
-    "2025-12-13 23:00:00+00:00"
+    "2025-11-16 00:00:00+00:00",
+    "2025-12-15 23:00:00+00:00"
   ],
   "current_period": [
-    "2026-11-14 00:00:00+00:00",
-    "2026-12-13 23:00:00+00:00"
+    "2026-11-16 00:00:00+00:00",
+    "2026-12-15 23:00:00+00:00"
   ],
   "drift": {
     "consumption_mw": {
-      "score": 0.4241,
+      "score": 0.4464,
       "threshold": 0.1,
       "drifted": true
     },
     "temperature_c": {
-      "score": 0.3272,
+      "score": 0.353,
       "threshold": 0.1,
       "drifted": true
     },
     "wind_kmh": {
-      "score": 0.1685,
+      "score": 0.1795,
       "threshold": 0.1,
       "drifted": true
     },
     "humidity_pct": {
-      "score": 0.2111,
+      "score": 0.1434,
       "threshold": 0.1,
       "drifted": true
     },
     "solar_mw": {
-      "score": 0.0913,
+      "score": 0.1104,
       "threshold": 0.1,
-      "drifted": false
+      "drifted": true
     }
   },
   "classifier": {
     "days": 30,
     "period": [
-      "2026-11-14",
-      "2026-12-13"
+      "2026-11-16",
+      "2026-12-15"
     ],
     "threshold_mw": 5230.0,
     "high_demand_days": 4,
-    "predicted_high_demand_days": 6,
-    "precision": 0.5,
+    "predicted_high_demand_days": 7,
+    "precision": 0.4286,
     "recall": 0.75,
     "model_card": {
       "precision": 0.9737,
@@ -67,15 +67,15 @@
     "reference": {
       "days": 29,
       "shares": {
-        "0": 0.931,
-        "1": 0.069
+        "0": 0.9655,
+        "1": 0.0345
       }
     },
     "current": {
       "days": 29,
       "shares": {
-        "0": 0.8621,
-        "1": 0.1379
+        "0": 0.8966,
+        "1": 0.1034
       }
     }
   }
