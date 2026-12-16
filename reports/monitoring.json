@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-16T01:16:02+00:00",
+  "generated_at": "2026-12-16T16:00:40+00:00",
   "rows": 18598,
   "freshness": {
     "last_timestamp": "2026-12-15T23:00:00+00:00",
-    "age_hours": 2.3,
+    "age_hours": 17.0,
     "ok": true
   },
   "completeness": {
@@ -27,17 +27,17 @@
       "drifted": true
     },
     "temperature_c": {
-      "score": 0.353,
+      "score": 0.3936,
       "threshold": 0.1,
       "drifted": true
     },
     "wind_kmh": {
-      "score": 0.1795,
+      "score": 0.1791,
       "threshold": 0.1,
       "drifted": true
     },
     "humidity_pct": {
-      "score": 0.1434,
+      "score": 0.1442,
       "threshold": 0.1,
       "drifted": true
     },
@@ -55,8 +55,8 @@
     ],
     "threshold_mw": 5230.0,
     "high_demand_days": 4,
-    "predicted_high_demand_days": 7,
-    "precision": 0.4286,
+    "predicted_high_demand_days": 6,
+    "precision": 0.5,
     "recall": 0.75,
     "model_card": {
       "precision": 0.9737,
