@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T12:45:21+00:00",
-  "rows": 18742,
+  "generated_at": "2026-12-23T12:22:40+00:00",
+  "rows": 18766,
   "freshness": {
-    "last_timestamp": "2026-12-21T23:00:00+00:00",
-    "age_hours": 13.8,
+    "last_timestamp": "2026-12-22T23:00:00+00:00",
+    "age_hours": 13.4,
     "ok": true
   },
   "completeness": {
@@ -13,36 +13,36 @@
     "ok": true
   },
   "reference_period": [
-    "2025-11-22 00:00:00+00:00",
-    "2025-12-21 23:00:00+00:00"
+    "2025-11-23 00:00:00+00:00",
+    "2025-12-22 23:00:00+00:00"
   ],
   "current_period": [
-    "2026-11-22 00:00:00+00:00",
-    "2026-12-21 23:00:00+00:00"
+    "2026-11-23 00:00:00+00:00",
+    "2026-12-22 23:00:00+00:00"
   ],
   "drift": {
     "consumption_mw": {
-      "score": 0.214,
+      "score": 0.0674,
       "threshold": 0.1,
-      "drifted": true
+      "drifted": false
     },
     "temperature_c": {
-      "score": 0.1125,
+      "score": 0.1758,
       "threshold": 0.1,
       "drifted": true
     },
     "wind_kmh": {
-      "score": 0.269,
+      "score": 0.2125,
       "threshold": 0.1,
       "drifted": true
     },
     "humidity_pct": {
-      "score": 0.1191,
+      "score": 0.1311,
       "threshold": 0.1,
       "drifted": true
     },
     "solar_mw": {
-      "score": 0.1526,
+      "score": 0.1797,
       "threshold": 0.1,
       "drifted": true
     }
@@ -50,14 +50,14 @@
   "classifier": {
     "days": 30,
     "period": [
-      "2026-11-22",
-      "2026-12-21"
+      "2026-11-23",
+      "2026-12-22"
     ],
     "threshold_mw": 5230.0,
-    "high_demand_days": 4,
-    "predicted_high_demand_days": 7,
-    "precision": 0.4286,
-    "recall": 0.75,
+    "high_demand_days": 5,
+    "predicted_high_demand_days": 8,
+    "precision": 0.5,
+    "recall": 0.8,
     "model_card": {
       "precision": 0.9737,
       "recall": 0.7872
@@ -67,8 +67,8 @@
     "reference": {
       "days": 29,
       "shares": {
-        "0": 0.9655,
-        "1": 0.0345
+        "0": 0.931,
+        "1": 0.069
       }
     },
     "current": {
